@@ -36,8 +36,10 @@ def js_to_json(s):
         i += 1
     return "".join(out)
 
-m = re.search(r"const AREAS=(\[.*?\n\]);\nconst HL", src, re.S)
+m = re.search(r"const AREAS=(\[.*?\n\]);\nconst (?:BIB|HL)", src, re.S)
 AREAS = json.loads(js_to_json(m.group(1)))
+mb = re.search(r"const BIB=(\[.*?\]);\nconst HL", src, re.S)
+BIB = json.loads(mb.group(1)) if mb else []
 LT = None
 if (SRC.parent / "lt.json").exists():
     shutil.copy(SRC.parent / "lt.json", ROOT / "lt.json")
@@ -160,6 +162,24 @@ if LT:
     chapters.append(("ley", "Letra de la ley", chapter({"n": "Letra de la ley", "i": "60 fragmentos literales de las leyes de tu bibliografía. Completa con la palabra exacta: en el examen gana la opción que copia la ley, no la que suena mejor.",
         "cs": [], "qz": qs}, 99)))
 
+# Biblioteca
+if BIB:
+    names = {a["id"]: a["n"] for a in AREAS}; names["agi"] = "Agilidad mental"
+    TY = {"paper": "Paper", "libro": "Libro o informe", "curso": "Curso o clase", "comunidad": "Comunidad"}
+    order = [a["id"] for a in AREAS] + ["agi"]
+    body = ['<h1>Biblioteca</h1><p class="intro">%d lecturas, cursos y comunidades verificadas. Citas según OpenAlex (diciembre de 2026). Los enlaces abren en el navegador del Kindle.</p><ul class="toc">' % len(BIB)]
+    body.append("".join('<li><a href="#b_%s">%s</a></li>' % (i, E(names[i])) for i in order if any(b["a"] == i for b in BIB)) + "</ul>")
+    for i in order:
+        LL = sorted([b for b in BIB if b["a"] == i], key=lambda b: -(b.get("c") or 0))
+        if not LL: continue
+        body.append('<h2 id="b_%s">%s</h2>' % (i, E(names[i])))
+        for b in LL:
+            meta = " · ".join(x for x in [", ".join(b["au"]), str(b["y"]) if b.get("y") else "", b.get("j") or ""] if x)
+            tags = [TY[b["ty"]]] + (["%s citas" % format(b["c"], ",").replace(",", " ")] if b.get("c") else []) + (["top 1 %% más citado"] if b.get("top") else []) + (["gratis"] if b.get("oa") else []) + (["en español"] if b.get("lang") == "es" else [])
+            link = b.get("oa") or b.get("url")
+            body.append('<h3>%s</h3><p class="au">%s</p><p><i>%s</i></p><p>%s</p>%s' % (E(b["t"]), E(meta), E(" · ".join(tags)), E(b["w"]), '<p><a href="%s">%s</a></p>' % (E(link), "Abrir" if b["ty"] != "paper" else ("Leer gratis" if b.get("oa") else "Ver en la revista")) if link else ""))
+    chapters.append(("bib", "Biblioteca", page("Biblioteca", "".join(body))))
+
 # Agilidad mental
 agi = [("Si divides cualquier número distinto de 0 entre sí mismo, ¿qué obtienes?", ["0", "1", "El mismo número", "No se puede"], 1, "x ÷ x = 1. La trampa: 0 ÷ 0 no está definido."),
        ("Un bat y una pelota cuestan 110 pesos. El bat cuesta 100 más que la pelota. ¿Cuánto cuesta la pelota?", ["10", "5", "50", "100"], 1, "2x + 100 = 110, x = 5."),
@@ -198,7 +218,7 @@ except OSError:
     f1 = f2 = ImageFont.load_default()
 d.text((800, 1500), "Atlas", font=f1, fill="#0f2029", anchor="mm")
 d.text((800, 1680), "de estudio", font=f1, fill="#0f2029", anchor="mm")
-d.text((800, 1950), "%d montañas de conocimiento" % (len(AREAS) + 2), font=f2, fill="#566870", anchor="mm")
+d.text((800, 1950), "%d montañas de conocimiento" % (len(AREAS) + 1), font=f2, fill="#566870", anchor="mm")
 cover_path = ROOT / "herramientas" / "cover.jpg"
 cov.save(cover_path, quality=88)
 
