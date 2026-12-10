@@ -172,6 +172,19 @@ if mm:
     body.append('<p><i>Información para estudiar mejor, no un diagnóstico ni consejo médico.</i></p>')
     chapters.insert(1, ("metodo", "Cómo estudiar", page("Cómo estudiar", "".join(body))))
 
+# Campamentos base
+mb = re.search(r"const BASES=(\[.*?\]);\nconst PRE=(\{.*?\});", src, re.S)
+if mb:
+    BASES = json.loads(mb.group(1)); PRE = json.loads(mb.group(2)); BI = {b["id"]: b for b in BASES}
+    body = ['<h1>Campamentos base</h1><p class="intro">Lo básico que cada montaña da por sabido. Si dudas en alguna pregunta, estudia ese campamento antes de la montaña.</p>']
+    for a in AREAS:
+        ids = PRE.get(a["id"], [])
+        if ids:
+            body.append('<p><b>%s:</b> %s</p>' % (E(a["n"]), " · ".join('<a href="#b-%s">%s</a>' % (i, E(BI[i]["t"])) for i in ids)))
+    for b in BASES:
+        body.append('<h2 id="b-%s">%s</h2><p>%s</p><div class="box k"><b>La clave.</b> %s</div><p><b>Pregúntate:</b> %s</p><ol type="a">%s</ol><p><i>Respuesta: %s. %s</i></p>' % (b["id"], E(b["t"]), E(b["d"]), E(b["k"]), E(b["q"]), "".join("<li>%s</li>" % E(o) for o in b["o"]), E(b["o"][b["a"]]), E(b["w"])))
+    chapters.insert(2, ("bases", "Campamentos base", page("Campamentos base", "".join(body))))
+
 # Biblioteca
 if BIB:
     names = {a["id"]: a["n"] for a in AREAS}; names["agi"] = "Agilidad mental"; names["met"] = "Aprender a aprender"
