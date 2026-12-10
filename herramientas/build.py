@@ -162,11 +162,21 @@ if LT:
     chapters.append(("ley", "Letra de la ley", chapter({"n": "Letra de la ley", "i": "60 fragmentos literales de las leyes de tu bibliografía. Completa con la palabra exacta: en el examen gana la opción que copia la ley, no la que suena mejor.",
         "cs": [], "qz": qs}, 99)))
 
+# Método
+mm = re.search(r"const METODO=(\[.*?\]);\nfunction vMetodo", src, re.S)
+if mm:
+    MET = json.loads(js_to_json(mm.group(1)))
+    body = ['<h1>Cómo estudiar: el método</h1><p class="intro">Cada regla de tu ruta sale de investigación sobre cómo aprende la gente, incluyendo TDAH, ánimo, ciclo menstrual y tiempo de las mujeres. Las fuentes están en el capítulo Biblioteca, en «Aprender a aprender».</p>']
+    for x in MET:
+        body.append('<h2>%s</h2><p>%s</p><div class="box k"><b>En tu Atlas.</b> %s</div>' % (E(x["t"]), E(x["s"]), E(x["a"])))
+    body.append('<p><i>Información para estudiar mejor, no un diagnóstico ni consejo médico.</i></p>')
+    chapters.insert(1, ("metodo", "Cómo estudiar", page("Cómo estudiar", "".join(body))))
+
 # Biblioteca
 if BIB:
-    names = {a["id"]: a["n"] for a in AREAS}; names["agi"] = "Agilidad mental"
+    names = {a["id"]: a["n"] for a in AREAS}; names["agi"] = "Agilidad mental"; names["met"] = "Aprender a aprender"
     TY = {"paper": "Paper", "libro": "Libro o informe", "curso": "Curso o clase", "comunidad": "Comunidad"}
-    order = [a["id"] for a in AREAS] + ["agi"]
+    order = ["met"] + [a["id"] for a in AREAS] + ["agi"]
     body = ['<h1>Biblioteca</h1><p class="intro">%d lecturas, cursos y comunidades verificadas. Citas según OpenAlex (diciembre de 2026). Los enlaces abren en el navegador del Kindle.</p><ul class="toc">' % len(BIB)]
     body.append("".join('<li><a href="#b_%s">%s</a></li>' % (i, E(names[i])) for i in order if any(b["a"] == i for b in BIB)) + "</ul>")
     for i in order:
